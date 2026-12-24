@@ -1,0 +1,104 @@
+CREATE DATABASE IF NOT EXISTS event_booking;
+USE event_booking;
+
+-- =========================================
+-- 1️⃣ ADMINS TABLE
+-- =========================================
+CREATE TABLE admins (
+    admin_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL
+);
+
+-- Sample admin
+INSERT INTO admins (username, password)
+VALUES ('admin', '$2y$10$examplehashedpasswordstring');
+
+
+
+-- =========================================
+-- 2️⃣ USERS TABLE
+-- =========================================
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(150) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    phone VARCHAR(20),
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+
+-- =========================================
+-- 3️⃣ HALLS TABLE
+-- =========================================
+CREATE TABLE halls (
+    hall_id INT AUTO_INCREMENT PRIMARY KEY,
+    hall_name VARCHAR(100) NOT NULL,
+    capacity INT NOT NULL
+);
+
+-- Sample halls
+INSERT INTO halls (hall_name, capacity) VALUES
+('Grand Ballroom', 500),
+('Royal Hall', 300),
+('Conference Hall', 150);
+
+
+
+-- =========================================
+-- 4️⃣ SITE SETTINGS TABLE
+-- =========================================
+CREATE TABLE site_settings (
+    id INT PRIMARY KEY,
+    hall_capacity INT,
+    admin_email VARCHAR(150),
+    contact_number VARCHAR(50)
+);
+
+-- Default settings row
+INSERT INTO site_settings (id, hall_capacity, admin_email, contact_number)
+VALUES (1, 500, 'admin@banquet.com', '+9779800000000');
+
+
+
+-- =========================================
+-- 5️⃣ BOOKINGS TABLE
+-- =========================================
+CREATE TABLE bookings (
+
+    booking_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    user_id INT NOT NULL,
+    hall_id INT NOT NULL,
+
+    event_type VARCHAR(100),
+    event_date DATE,
+    event_time TIME,
+
+    guests INT,
+
+    additional_services VARCHAR(255),
+    special_notes TEXT,
+    special_request TEXT,
+
+    status ENUM('pending','approved','rejected','cancelled')
+           DEFAULT 'pending',
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    -- =====================================
+    -- FOREIGN KEYS
+    -- =====================================
+    CONSTRAINT fk_booking_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_booking_hall
+        FOREIGN KEY (hall_id)
+        REFERENCES halls(hall_id)
+        ON DELETE CASCADE
+);
