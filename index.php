@@ -1,3 +1,7 @@
+<?php
+header('Location: user/register.php');
+exit;
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -173,7 +177,6 @@
       box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
       background:
         linear-gradient(95deg, rgba(11, 17, 32, 0.94) 0%, rgba(11, 17, 32, 0.72) 52%, rgba(11, 17, 32, 0.35) 100%),
-        url('assets/images/hall.webp') center/cover no-repeat,
         radial-gradient(circle at 80% 35%, #2a241b 0%, var(--card-bg) 65%);
       display: flex;
       flex-direction: column;
@@ -591,12 +594,13 @@
     <section class="hero">
       <div class="hero-frame">
         <div class="hero-copy">
-          <p class="eyebrow">Smart Banquets &amp; Luxury Venues</p>
+          <p class="eyebrow">Eventora &amp; Luxury Venues</p>
           <h1>Celebrate Your Special Moments With Us.</h1>
           <p>Discover and book grand reception halls, bespoke catering, and full-service event coordination with real-time availability.</p>
         </div>
 
-        <form id="booking-search" class="search-panel" action="user/check_availability.php" method="GET">
+        <form id="booking-search" class="search-panel" action="user/dashboard.php" method="GET">
+          <input type="hidden" name="tab" value="new_booking">
           <div class="search-grid">
             <div>
               <label class="field-label" for="event_type">Event Type</label>
@@ -653,7 +657,7 @@
 
       <div class="services-grid">
         <article class="service-card">
-          <div class="service-thumb" style="background-image: url('assets/images/grandwedding.jpg');">
+          <div class="service-thumb" style="background-image: linear-gradient(135deg, #493b2e, #172136);">
             <span class="rating-badge">4.9 ★</span>
           </div>
           <div class="service-body">
@@ -667,7 +671,7 @@
         </article>
 
         <article class="service-card">
-          <div class="service-thumb" style="background-image: url('assets/images/coop.jpg');">
+          <div class="service-thumb" style="background-image: linear-gradient(135deg, #253d50, #172136);">
             <span class="rating-badge">4.8 ★</span>
           </div>
           <div class="service-body">
@@ -681,7 +685,7 @@
         </article>
 
         <article class="service-card">
-          <div class="service-thumb" style="background-image: url('assets/images/catering.jpg');">
+          <div class="service-thumb" style="background-image: linear-gradient(135deg, #4b3345, #172136);">
             <span class="rating-badge">4.9 ★</span>
           </div>
           <div class="service-body">
@@ -714,6 +718,7 @@
       <p id="authSub" class="auth-sub">Sign in to manage your bookings and events</p>
 
       <form id="authForm" action="user/login.php" method="POST">
+        <input type="hidden" name="next" id="authNext">
         <div id="nameField" class="input-wrap" style="display: none;">
           <input type="text" name="full_name" placeholder="Full Name" />
         </div>
@@ -749,8 +754,19 @@
       nameField.style.display = isRegister ? 'block' : 'none';
       submitBtn.textContent = isRegister ? 'Create Account' : 'Sign In';
       form.action = isRegister ? 'user/register.php' : 'user/login.php';
+      document.getElementById('authNext').value = '';
       modal.classList.add('open');
     }
+
+    // Check Availability: visitors sign in first, signed-in users go straight to booking
+    const isLoggedIn = <?php echo json_encode(isset($_SESSION['user_id'])); ?>;
+
+    document.getElementById('booking-search').addEventListener('submit', (e) => {
+      if (isLoggedIn) return;
+      e.preventDefault();
+      openAuth('login');
+      document.getElementById('authNext').value = 'new_booking';
+    });
 
     function closeAuth() {
       modal.classList.remove('open');

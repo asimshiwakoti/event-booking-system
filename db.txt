@@ -12,8 +12,8 @@ CREATE TABLE admins (
 );
 
 -- Sample admin
-INSERT INTO admins (username, password)
-VALUES ('admin', '$2y$10$examplehashedpasswordstring');
+INSERT INTO admins (username, email, password)
+VALUES ('admin', 'admin@example.com', '$2y$12$aXx20pt2C5K8pi8wNFYmx.GspyJenE3Xzl.Y4bYxAROzTnBjfGmfu');
 
 
 

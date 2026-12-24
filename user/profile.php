@@ -19,6 +19,10 @@ $error_msg = "";
 
 // HANDLE FORM SUBMISSION
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_profile'])) {
+    if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
+        http_response_code(403);
+        exit('Invalid request token. Refresh and try again.');
+    }
 
     $new_name  = trim($_POST['name']);
     $new_email = trim($_POST['email']);
@@ -72,6 +76,7 @@ if ($stmt = $conn->prepare($sql)) {
 
     <!-- —————— PROFILE UPDATE FORM —————— -->
     <form method="POST" class="profile-form">
+        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
 
         <!-- <div class="profile-photo">
             <img src="../assets/images/profile.png" alt="Profile Photo">

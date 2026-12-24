@@ -2,7 +2,7 @@
     <div class="container footer-content">
 
         <div class="footer-section">
-            <h3>Smart Banquets</h3>
+            <h3>Eventora</h3>
             <p>Your trusted partner for weddings, birthdays, corporate events & celebrations.</p>
         </div>
 
@@ -27,7 +27,7 @@
     </div>
 
     <div class="footer-bottom">
-        <p>© <?php echo date("Y"); ?> Smart Banquets. All Rights Reserved.</p>
+        <p>© <?php echo date("Y"); ?> Eventora. All Rights Reserved.</p>
     </div>
 </footer>
 

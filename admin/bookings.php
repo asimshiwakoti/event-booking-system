@@ -7,6 +7,14 @@ if (!isset($_SESSION['admin_id'])) {
 
 require_once __DIR__ . "/../config/db.php";
 
+if ($conn === null) {
+    http_response_code(503);
+    exit('Database unavailable. Please try again later.');
+}
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 // stats
 $totalSql = "SELECT COUNT(*) FROM bookings";
 $pendingSql = "SELECT COUNT(*) FROM bookings WHERE status = 'pending'";
@@ -18,27 +26,37 @@ $pending = $conn->query($pendingSql)->fetch_row()[0];
 $approved = $conn->query($approvedSql)->fetch_row()[0];
 $rejected = $conn->query($rejectedSql)->fetch_row()[0];
 
-// handle actions
-if (isset($_GET['action']) && isset($_GET['id'])) {
-    $id = intval($_GET['id']);
-    $action = $_GET['action'];
-
-    if ($action === "approve") {
-        $conn->query("UPDATE bookings SET status='approved' WHERE booking_id = $id");
-    } elseif ($action === "reject") {
-        $conn->query("UPDATE bookings SET status='rejected' WHERE booking_id = $id");
-    } elseif ($action === "delete") {
-        $conn->query("DELETE FROM bookings WHERE booking_id = $id");
+// Handle state changes only through CSRF-protected POST requests.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'], $_POST['id'])) {
+    if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
+        http_response_code(403);
+        exit('Invalid request token. Refresh and try again.');
     }
-
-    header("Location: bookings.php");
+    $id = (int)$_POST['id'];
+    $action = $_POST['action'];
+    if ($id > 0 && in_array($action, ['approve', 'reject', 'delete'], true)) {
+        if ($action === 'delete') {
+            $stmt = $conn->prepare('DELETE FROM bookings WHERE booking_id = ?');
+        } else {
+            $status = $action === 'approve' ? 'approved' : 'rejected';
+            $stmt = $conn->prepare('UPDATE bookings SET status = ? WHERE booking_id = ? AND status = \'pending\'');
+            $stmt->bind_param('si', $status, $id);
+        }
+        if ($action === 'delete') {
+            $stmt->bind_param('i', $id);
+        }
+        $stmt->execute();
+        $stmt->close();
+    }
+    header('Location: bookings.php');
     exit;
 }
 
 // fetch booking details with user info
-$sql = "SELECT b.*, u.full_name, u.email 
+$sql = "SELECT b.*, u.full_name, u.email, h.hall_name AS hall
         FROM bookings b
         LEFT JOIN users u ON b.user_id = u.user_id
+        LEFT JOIN halls h ON b.hall_id = h.hall_id
         ORDER BY b.created_at DESC";
 $bookings = $conn->query($sql);
 ?>
@@ -78,6 +96,9 @@ $bookings = $conn->query($sql);
     <table class="bookings-table">
         <thead>
             <tr>
+               <th>Customer</th>
+               <th>Event</th>
+               <th>Date &amp; Time</th>
                <th>Guests</th>
 <th>Hall</th>
 <th>Additional Services</th>
@@ -90,7 +111,9 @@ $bookings = $conn->query($sql);
         <tbody>
         <?php while ($row = $bookings->fetch_assoc()): ?>
             <tr>
-                <td>
+                <td><?php echo htmlspecialchars($row['full_name'] ?? ''); ?><br><?php echo htmlspecialchars($row['email'] ?? ''); ?></td>
+                <td><?php echo htmlspecialchars($row['event_type'] ?? ''); ?></td>
+                <td><?php echo htmlspecialchars(($row['event_date'] ?? '') . ' ' . ($row['event_time'] ?? '')); ?></td>
                <td><?php echo htmlspecialchars($row['guests']); ?></td>
 <td><?php echo htmlspecialchars($row['hall']); ?></td>
 
@@ -106,11 +129,10 @@ $bookings = $conn->query($sql);
 
                 <td class="action-btns">
                     <?php if ($row['status'] === 'pending'): ?>
-                        <a class="btn-approve" href="bookings.php?action=approve&id=<?php echo $row['booking_id']; ?>">Approve</a>
-                        <a class="btn-reject" href="bookings.php?action=reject&id=<?php echo $row['booking_id']; ?>">Reject</a>
+                        <form method="post" class="inline-action"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" name="id" value="<?php echo (int)$row['booking_id']; ?>"><button class="btn-approve" name="action" value="approve">Approve</button></form>
+                        <form method="post" class="inline-action"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" name="id" value="<?php echo (int)$row['booking_id']; ?>"><button class="btn-reject" name="action" value="reject">Reject</button></form>
                     <?php endif; ?>
-                    <a class="btn-delete" href="bookings.php?action=delete&id=<?php echo $row['booking_id']; ?>"
-                       onclick="return confirm('Delete this booking?')">🗑️</a>
+                    <form method="post" class="inline-action" onsubmit="return confirm('Delete this booking?')"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" name="id" value="<?php echo (int)$row['booking_id']; ?>"><button class="btn-delete" name="action" value="delete" aria-label="Delete booking">Delete</button></form>
                 </td>
             </tr>
         <?php endwhile; ?>
@@ -221,6 +243,8 @@ $bookings = $conn->query($sql);
     font-weight: 600;
     transition: 0.3s;
 }
+.action-btns form { display: inline; }
+.action-btns button { border: 0; cursor: pointer; font: inherit; }
 .btn-approve {
     background: #F7D358;
     color: #372C63;

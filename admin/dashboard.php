@@ -6,34 +6,37 @@ if (!isset($_SESSION['admin_id'])) {
 }
 
 require_once __DIR__ . "/../config/db.php";
+if ($conn === null) {
+    http_response_code(503);
+    exit('Database unavailable. Please try again later.');
+}
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
 
 // ======================================================
-// HANDLE BOOKING ACTIONS (APPROVE / REJECT / DELETE)
+// Handle booking changes only through CSRF-protected POST requests.
 // ======================================================
-if (isset($_GET['action'], $_GET['id'])) {
-
-    $id = intval($_GET['id']);
-    $action = $_GET['action'];
-
-    if ($action === "approve") {
-        $stmt = $conn->prepare("UPDATE bookings SET status='approved' WHERE booking_id=?");
-        $stmt->bind_param("i", $id);
-        $stmt->execute();
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'], $_POST['id'])) {
+    if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
+        http_response_code(403);
+        exit('Invalid request token. Refresh and try again.');
     }
-
-    elseif ($action === "reject") {
-        $stmt = $conn->prepare("UPDATE bookings SET status='rejected' WHERE booking_id=?");
-        $stmt->bind_param("i", $id);
+    $id = (int)$_POST['id'];
+    $action = $_POST['action'];
+    if ($id > 0 && in_array($action, ['approve', 'reject', 'delete'], true)) {
+        if ($action === 'delete') {
+            $stmt = $conn->prepare('DELETE FROM bookings WHERE booking_id = ?');
+            $stmt->bind_param('i', $id);
+        } else {
+            $status = $action === 'approve' ? 'approved' : 'rejected';
+            $stmt = $conn->prepare("UPDATE bookings SET status = ? WHERE booking_id = ? AND status = 'pending'");
+            $stmt->bind_param('si', $status, $id);
+        }
         $stmt->execute();
+        $stmt->close();
     }
-
-    elseif ($action === "delete") {
-        $stmt = $conn->prepare("DELETE FROM bookings WHERE booking_id=?");
-        $stmt->bind_param("i", $id);
-        $stmt->execute();
-    }
-
     header("Location: dashboard.php?tab=bookings");
     exit;
 }
@@ -44,17 +47,24 @@ if (isset($_GET['action'], $_GET['id'])) {
 // SAVE SETTINGS
 // ======================================================
 if ($_SERVER['REQUEST_METHOD'] === "POST" && isset($_POST['save_settings'])) {
+    if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
+        http_response_code(403);
+        exit('Invalid request token. Refresh and try again.');
+    }
 
-    $hall_capacity = intval($_POST['hall_capacity']);
-    $admin_email = $_POST['admin_email'];
-    $contact_number = $_POST['contact_number'];
+    $admin_email = trim($_POST['admin_email'] ?? '');
+    $contact_number = trim($_POST['contact_number'] ?? '');
+    if (!filter_var($admin_email, FILTER_VALIDATE_EMAIL)) {
+        http_response_code(400);
+        exit('Enter a valid admin email address.');
+    }
 
     $stmt = $conn->prepare("
-        UPDATE site_settings 
-        SET hall_capacity=?, admin_email=?, contact_number=? 
+        UPDATE site_settings
+        SET admin_email=?, contact_number=?
         WHERE id=1
     ");
-    $stmt->bind_param("iss", $hall_capacity, $admin_email, $contact_number);
+    $stmt->bind_param("ss", $admin_email, $contact_number);
     $stmt->execute();
 
     header("Location: dashboard.php?tab=settings");
@@ -109,7 +119,7 @@ $settings = $settingsRes->fetch_assoc() ?? [
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Admin Dashboard - Smart Banquets</title>
+<title>Admin Dashboard - Eventora</title>
 <link rel="stylesheet" href="../assets/css/style.css">
 
 <style>
@@ -237,11 +247,11 @@ while($row=$allBookings->fetch_assoc()):
 
 <td>
 <?php if($row['status']=="pending"): ?>
-<a href="?tab=bookings&action=approve&id=<?= $row['booking_id'] ?>">Approve</a>
-<a href="?tab=bookings&action=reject&id=<?= $row['booking_id'] ?>">Reject</a>
+<form method="post" style="display:inline"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="id" value="<?= (int)$row['booking_id'] ?>"><button name="action" value="approve">Approve</button></form>
+<form method="post" style="display:inline"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="id" value="<?= (int)$row['booking_id'] ?>"><button name="action" value="reject">Reject</button></form>
 <?php endif; ?>
 
-<a href="?tab=bookings&action=delete&id=<?= $row['booking_id'] ?>">Delete</a>
+<form method="post" style="display:inline" onsubmit="return confirm('Delete this booking?')"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="id" value="<?= (int)$row['booking_id'] ?>"><button name="action" value="delete">Delete</button></form>
 
 </td>
 </tr>
@@ -287,12 +297,10 @@ while($row=$allBookings->fetch_assoc()):
 
 <?php if($tab=="settings"): ?>
 
-<h3> Guest Limit and Settings</h3>
+<h3>Site Settings</h3>
 
 <form method="POST">
-
-<input type="number" name="hall_capacity"
-value="<?= htmlspecialchars($settings['hall_capacity']) ?>" required>
+<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
 
 <input type="email" name="admin_email"
 value="<?= htmlspecialchars($settings['admin_email']) ?>" required>

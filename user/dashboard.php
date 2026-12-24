@@ -5,6 +5,13 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 require_once __DIR__ . "/../config/db.php";
+if ($conn === null) {
+    http_response_code(503);
+    exit('Database unavailable. Please try again later.');
+}
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
 // ✅ Define $tab here so it’s never undefined
 $tab = $_GET['tab'] ?? "my_bookings";

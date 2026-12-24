@@ -38,8 +38,8 @@ CREATE TABLE `admins` (
 -- Dumping data for table `admins`
 --
 
-INSERT INTO `admins` (`admin_id`, `username`, `password`) VALUES
-(1, 'admin', '$2y$10$k8yAxcOVB7dZ7ix8QRVqS.FVE4ujudhL3PSqerY3ik2AeP3cMNFmm');
+INSERT INTO `admins` (`admin_id`, `username`, `email`, `password`) VALUES
+(1, 'admin', 'admin@example.com', '$2y$12$aXx20pt2C5K8pi8wNFYmx.GspyJenE3Xzl.Y4bYxAROzTnBjfGmfu');
 
 -- --------------------------------------------------------
 

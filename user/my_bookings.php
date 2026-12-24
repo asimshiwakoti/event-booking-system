@@ -3,6 +3,10 @@
 
 require_once("../config/db.php");
 
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $user_id = $_SESSION['user_id'];
 
 /* FIXED QUERY */
@@ -54,10 +58,11 @@ $result = $stmt->get_result();
         </a>
 
         <?php if ($row['status'] == 'pending'): ?>
-            | <a href="cancel_booking.php?id=<?= $row['booking_id'] ?>"
-                 onclick="return confirm('Cancel this booking?')">
-                 Cancel
-              </a>
+            | <form method="post" action="cancel_booking.php" style="display:inline" onsubmit="return confirm('Cancel this booking?')">
+                <input type="hidden" name="id" value="<?= (int)$row['booking_id'] ?>">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                <button type="submit">Cancel</button>
+              </form>
         <?php endif; ?>
     </td>
 </tr>

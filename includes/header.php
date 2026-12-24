@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Banquets — Event Booking</title>
+    <title>Eventora — Event Booking</title>
 
     <!-- Google Font -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -18,8 +18,7 @@
 
         <!-- Logo & Brand -->
         <div class="brand">
-            <img src="assets/images/logoo.jpg" class="logo-img" alt="Logo"> <!-- Replace with your logo -->
-            <h2 class="logo-text">Smart Banquets</h2>
+            <h2 class="logo-text">Eventora</h2>
         </div>
 
         <!-- Navigation Links -->

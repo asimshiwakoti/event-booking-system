@@ -1,5 +1,8 @@
 <?php
 session_start();
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 require_once __DIR__ . "/../config/db.php";
 
 $full_name = $email = $phone = $password = $confirm_password = "";
@@ -7,7 +10,9 @@ $fullname_err = $email_err = $phone_err = $password_err = $confirm_err = "";
 $registered = false;
 $db_err = "";
 
-if ($_SERVER["REQUEST_METHOD"] == "POST" && $conn === null) {
+if ($_SERVER["REQUEST_METHOD"] === "POST" && !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
+    $db_err = "Invalid request. Refresh the page and try again.";
+} elseif ($_SERVER["REQUEST_METHOD"] == "POST" && $conn === null) {
     $db_err = "Cannot connect to the database. Make sure MySQL is running and event_booking is imported.";
 } elseif ($_SERVER["REQUEST_METHOD"] == "POST") {
 
@@ -62,13 +67,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $conn === null) {
 
 if (empty($fullname_err) && empty($email_err) && empty($phone_err) && empty($password_err) && empty($confirm_err)) {
         $sql = "INSERT INTO users (full_name, email, phone, password) VALUES (?, ?, ?, ?)";
-        if ($stmt = $conn->prepare($sql)) {
+        try {
+            $stmt = $conn->prepare($sql);
             $hashed_password = password_hash($password, PASSWORD_DEFAULT);
             $stmt->bind_param("ssss", $full_name, $email, $phone, $hashed_password);
             if ($stmt->execute()) {
                 $registered = true;
             }
             $stmt->close();
+        } catch (mysqli_sql_exception $e) {
+            error_log('User registration failed: ' . $e->getMessage());
+            if ($e->getCode() === 1062) {
+                $email_err = "This email is already registered. Sign in instead.";
+            } else {
+                $db_err = "We could not create your account. Check that the database is set up, then try again.";
+            }
         }
     }
     if ($conn !== null) {
@@ -295,6 +308,43 @@ if (empty($fullname_err) && empty($email_err) && empty($phone_err) && empty($pas
     .card-footer a:hover {
       text-decoration: underline;
     }
+
+    .signin-section {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .signin-heading {
+      margin-bottom: 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .signin-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .signin-option {
+      display: block;
+      padding: 12px;
+      border: 1px solid var(--border-gold);
+      border-radius: 9px;
+      color: var(--gold);
+      text-align: center;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .signin-option:hover {
+      background: rgba(236, 208, 143, 0.08);
+      border-color: var(--gold);
+    }
   </style>
 </head>
 <body>
@@ -332,6 +382,7 @@ if (empty($fullname_err) && empty($email_err) && empty($phone_err) && empty($pas
     <?php endif; ?>
 
     <form method="post" action="register.php" onsubmit="return validateRegister()">
+      <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
       <div class="form-group">
         <label for="reg_fullname">Full Name</label>
         <div class="input-wrapper">
@@ -436,9 +487,13 @@ if (empty($fullname_err) && empty($email_err) && empty($phone_err) && empty($pas
       <button type="submit" class="btn-primary">Create Account</button>
     </form>
 
-    <p class="card-footer">
-      Already have an account? <a href="login.php">Sign In</a>
-    </p>
+    <section class="signin-section" aria-labelledby="signin-heading">
+      <h2 class="signin-heading" id="signin-heading">Already have an account? Sign in as</h2>
+      <div class="signin-options">
+        <a class="signin-option" href="login.php">User Sign In</a>
+        <a class="signin-option" href="../admin/login.php">Admin Sign In</a>
+      </div>
+    </section>
   </main>
 
   <script>

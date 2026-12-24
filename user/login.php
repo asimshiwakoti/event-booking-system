@@ -1,8 +1,12 @@
 <?php
 session_start();
 
+// Only allow known destinations, never a raw URL from the form
+$next = ($_POST["next"] ?? "") === "new_booking" ? "new_booking" : "";
+$target = $next === "" ? "dashboard.php" : "dashboard.php?tab=new_booking";
+
 if (isset($_SESSION['user_id'])) {
-    header("Location: dashboard.php");
+    header("Location: $target");
     exit;
 }
 
@@ -29,7 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             session_regenerate_id(true);
             $_SESSION["user_id"] = $user_id;
             $_SESSION["user_name"] = $full_name;
-            header("Location: dashboard.php");
+            header("Location: $target");
             exit;
         }
 
@@ -361,6 +365,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <?php endif; ?>
 
     <form action="login.php" method="POST">
+      <input type="hidden" name="next" value="<?php echo htmlspecialchars($next); ?>">
       <!-- Email -->
       <div class="form-group">
         <label for="email">Email Address</label>
@@ -430,6 +435,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <!-- Sign Up Link -->
     <p class="card-footer">
       Don't have an account? <a href="register.php">Create Account</a>
+      <span aria-hidden="true"> · </span>
+      <a href="../admin/login.php">Admin Sign In</a>
     </p>
   </main>
 

@@ -6,8 +6,8 @@ $email_err = $password_err = $login_err = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
-    $email = trim($_POST["email"]);
-    $password = trim($_POST["password"]);
+    $email = trim($_POST["email"] ?? "");
+    $password = trim($_POST["password"] ?? "");
 
     if (empty($email)) {
         $email_err = "Enter email address.";
@@ -16,7 +16,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $password_err = "Enter password.";
     }
 
-    if (empty($email_err) && empty($password_err)) {
+    if ($conn === null) {
+        $login_err = "Database is unavailable. Please try again later.";
+    } elseif (empty($email_err) && empty($password_err)) {
 
         $sql = "SELECT admin_id, username, password FROM admins WHERE email = ?";
 
@@ -30,6 +32,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $stmt->fetch();
 
                 if (password_verify($password, $hashed_password)) {
+                    session_regenerate_id(true);
                     $_SESSION['admin_id'] = $id;
                     $_SESSION['admin_username'] = $user;
                     header("Location: dashboard.php");
@@ -356,9 +359,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       <?php endif; ?>
 
       <form action="login.php" method="POST">
-        <div class="form-control icon-email" id="email" name="email" placeholder="Enter email address" required /></div>
+        <input type="email" class="form-control icon-email" id="email" name="email" placeholder="Enter email address" value="<?php echo htmlspecialchars($email ?? ''); ?>" required />
 
-        <div class="form-control icon-password" id="password" name="password" placeholder="••••••••••••" required /></div>
+        <input type="password" class="form-control icon-password" id="password" name="password" placeholder="••••••••••••" required />
 
         <div class="remember-forgot">
           <label class="remember-me">
@@ -383,10 +386,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
           </button>
         </div>
       </form>
-
-      <div class="footer">
-        Don't have an account? <a href="register.php">Create Admin Account</a>
-      </div>
     </div>
   </div>
 
