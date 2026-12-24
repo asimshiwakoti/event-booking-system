@@ -18,9 +18,11 @@ $stmt->execute();
 $result = $stmt->get_result();
 ?>
 
+<div class="panel">
 <h2>My Bookings</h2>
+<div class="table-wrap">
 
-<table border="1" width="100%" cellpadding="10">
+<table>
 <tr>
     <th>#</th>
     <th>Event</th>
@@ -67,4 +69,5 @@ $result = $stmt->get_result();
 <?php endif; ?>
 
 </table>
-```
+</div>
+</div>

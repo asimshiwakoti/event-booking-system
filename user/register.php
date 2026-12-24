@@ -5,8 +5,11 @@ require_once __DIR__ . "/../config/db.php";
 $full_name = $email = $phone = $password = $confirm_password = "";
 $fullname_err = $email_err = $phone_err = $password_err = $confirm_err = "";
 $registered = false;
+$db_err = "";
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+if ($_SERVER["REQUEST_METHOD"] == "POST" && $conn === null) {
+    $db_err = "Cannot connect to the database. Make sure MySQL is running and event_booking is imported.";
+} elseif ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     if (empty(trim($_POST["full_name"]))) {
         $fullname_err = "Enter your full name.";
@@ -312,6 +315,10 @@ if (empty($fullname_err) && empty($email_err) && empty($phone_err) && empty($pas
       <h1>Create Account</h1>
       <p>Sign up to book venues, catering &amp; events</p>
     </div>
+
+    <?php if ($db_err !== ""): ?>
+      <div class="error-msg" style="text-align:center;margin-bottom:18px;"><?php echo htmlspecialchars($db_err); ?></div>
+    <?php endif; ?>
 
     <?php if ($registered): ?>
       <div class="alert-success">

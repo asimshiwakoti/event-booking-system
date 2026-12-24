@@ -60,38 +60,3 @@ if (!$booking) {
 
 </div>
 
-<style>
-.view-booking-container {
-    background: white;
-    padding: 24px 32px;
-    border-radius: 10px;
-    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
-    margin-top: 18px;
-    max-width: 800px;
-}
-.details-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 15px;
-}
-.details-table th,
-.details-table td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid #eee;
-}
-.details-table th {
-    width: 160px;
-    color: #6A1B9A;
-    font-weight: 600;
-}
-.btn-back {
-    display: inline-block;
-    padding: 10px 18px;
-    background: #DAA520;
-    color: white;
-    text-decoration: none;
-    border-radius: 6px;
-    font-weight: 600;
-}
-</style>

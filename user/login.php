@@ -1,3 +1,43 @@
+<?php
+session_start();
+
+if (isset($_SESSION['user_id'])) {
+    header("Location: dashboard.php");
+    exit;
+}
+
+require_once __DIR__ . "/../config/db.php";
+
+$email = "";
+$login_err = "";
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $email = trim($_POST["email"] ?? "");
+    $password = trim($_POST["password"] ?? ""); // register.php trims too
+
+    if ($email === "" || $password === "") {
+        $login_err = "Enter your email and password.";
+    } elseif ($conn === null) {
+        $login_err = "Database is unavailable. Please try again later.";
+    } else {
+        $stmt = $conn->prepare("SELECT user_id, full_name, password FROM users WHERE email = ?");
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $stmt->bind_result($user_id, $full_name, $hash);
+
+        if ($stmt->fetch() && password_verify($password, $hash)) {
+            session_regenerate_id(true);
+            $_SESSION["user_id"] = $user_id;
+            $_SESSION["user_name"] = $full_name;
+            header("Location: dashboard.php");
+            exit;
+        }
+
+        $login_err = "Invalid email or password.";
+        $stmt->close();
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -90,6 +130,17 @@
     .card-header p {
       font-size: 14px;
       color: var(--text-muted);
+    }
+
+    .alert-error {
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background-color: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fca5a5;
+      font-size: 13px;
+      text-align: center;
     }
 
     /* Form Controls */
@@ -305,6 +356,10 @@
       <p>Sign in to manage your bookings and events</p>
     </div>
 
+    <?php if ($login_err !== ""): ?>
+      <div class="alert-error"><?php echo htmlspecialchars($login_err); ?></div>
+    <?php endif; ?>
+
     <form action="login.php" method="POST">
       <!-- Email -->
       <div class="form-group">
@@ -314,7 +369,7 @@
             <rect x="2" y="4" width="20" height="16" rx="2" />
             <path d="m22 7-10 5L2 7" />
           </svg>
-          <input type="email" id="email" name="email" placeholder="e.g. eleanor@example.com" required />
+          <input type="email" id="email" name="email" placeholder="e.g. eleanor@example.com" value="<?php echo htmlspecialchars($email); ?>" required />
         </div>
       </div>
 
